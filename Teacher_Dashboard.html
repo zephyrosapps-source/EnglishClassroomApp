@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teacher Dashboard (Cloud Version)</title>
+    <style>
+        /* --- STYLING SECTION --- */
+        :root {
+            --primary: #4A90E2; --success: #2ECC71; --danger: #E74C3C;  
+            --gold: #FFD700; --bg: #F5F7FA; --card: #FFFFFF;    
+            --edit: #9B59B6; --challenge: #FF7F50;
+        }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: var(--bg); margin: 0; padding: 20px; text-align: center; }
+        
+        .nav-bar { margin-bottom: 20px; display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; }
+        .nav-btn { background: #ddd; border: none; padding: 15px 25px; font-size: 1.1rem; cursor: pointer; border-radius: 8px; font-weight: bold; color: #555; transition: all 0.2s; }
+        .nav-btn.active { background-color: var(--primary); color: white; box-shadow: 0 4px 6px rgba(0,0,0,0.2); }
+        #btnChallenge.active { background-color: var(--challenge); }
+        
+        .cloud-status { background-color: #2C3E50; color: #2ECC71; padding: 15px 25px; font-size: 1.1rem; border-radius: 8px; font-weight: bold; box-shadow: 0 4px 6px rgba(0,0,0,0.2); display: flex; align-items: center; gap: 8px; }
+
+        .input-group { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); max-width: 700px; margin: 0 auto 30px auto; display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+        input, select { padding: 12px; border: 2px solid #ddd; border-radius: 8px; font-size: 16px; flex-grow: 1; min-width: 200px;}
+        button.add-btn { background-color: var(--primary); color: white; border: none; padding: 12px 24px; border-radius: 8px; font-size: 16px; cursor: pointer; font-weight: bold; min-width: 150px;}
+
+        .filter-group { margin-bottom: 20px; font-size: 1.2rem; font-weight: bold; color: #333; display: flex; justify-content: center; align-items: center; gap: 15px; flex-wrap: wrap;}
+        .filter-group select { max-width: 300px; background-color: white;}
+        
+        /* Toggle & Export Button Styling */
+        .toggle-pin-btn { background: white; border: 2px solid #333; color: #333; padding: 10px 15px; border-radius: 8px; font-size: 1rem; cursor: pointer; font-weight: bold; transition: all 0.2s; }
+        .toggle-pin-btn:hover { background: #eee; }
+        .export-btn { background: var(--success); border: none; color: white; padding: 12px 15px; border-radius: 8px; font-size: 1rem; cursor: pointer; font-weight: bold; transition: all 0.2s; }
+        .export-btn:hover { background: #27AE60; }
+
+        .student-grid { display: flex; flex-wrap: wrap; gap: 20px; justify-content: center; }
+        .student-card { background: var(--card); border-radius: 15px; padding: 20px; width: 320px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); display: flex; flex-direction: column; align-items: center; position: relative; }
+        .student-header { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; margin-bottom: 5px;}
+        .student-name { font-size: 1.4rem; font-weight: bold; margin: 0; color: #333; }
+        .edit-btn { background: var(--edit); color: white; border: none; border-radius: 5px; padding: 5px 10px; cursor: pointer; font-size: 0.9rem; font-weight: bold;}
+        .student-form { background: #eee; color: #555; padding: 3px 10px; border-radius: 12px; font-size: 0.85rem; font-weight: bold; margin-bottom: 5px;}
+        
+        .student-pin { font-size: 0.9rem; font-weight: bold; color: #E74C3C; background: #FDEDEC; padding: 4px 10px; border-radius: 8px; margin-bottom: 5px; border: 1px dashed #E74C3C; letter-spacing: 2px;}
+        .student-login-time { font-size: 0.85rem; color: #7f8c8d; margin-bottom: 10px; font-style: italic; }
+
+        .student-score { font-size: 2.5rem; font-weight: 800; color: var(--primary); margin: 5px 0 15px 0; }
+        
+        .point-section { width: 100%; margin-bottom: 15px; }
+        .point-row { display: flex; gap: 5px; justify-content: space-between; margin-bottom: 8px; }
+        .pt-btn { flex: 1; padding: 10px 0; border: none; border-radius: 5px; font-size: 1rem; font-weight: bold; cursor: pointer; color: white; transition: transform 0.1s; }
+        .pt-btn:active { transform: scale(0.90); }
+        .btn-green { background-color: var(--success); }
+        .btn-red { background-color: var(--danger); }
+        .point-label { font-size: 0.75rem; color: #aaa; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 3px; display: block; text-align: left;}
+        
+        .shop-section { width: 100%; border-top: 2px dashed #eee; padding-top: 15px; margin-top: 5px; }
+        .shop-title { font-size: 0.9rem; color: #888; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; display: block; }
+        .btn-buy { width: 100%; background-color: #f39c12; color: white; padding: 10px; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; }
+        .delete-btn { position: absolute; top: 10px; right: 10px; background: transparent; border: none; color: #ccc; font-size: 1.5rem; cursor: pointer; font-weight: bold;}
+        .delete-btn:hover { color: var(--danger); }
+
+        #leaderboardView, #challengeView { display: none; max-width: 800px; margin: 0 auto; }
+        .leaderboard-section { background: white; border-radius: 15px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); padding: 20px; margin-bottom: 30px; }
+        .leaderboard-section h2 { margin-top: 0; color: #333; border-bottom: 2px solid #eee; padding-bottom: 10px;}
+        .leaderboard-row { display: flex; justify-content: space-between; align-items: center; padding: 15px; border-bottom: 1px solid #eee; }
+        .leaderboard-row:first-child { background-color: #fff9c4; border-radius: 10px; border: 2px solid var(--gold); }
+        .rank { font-size: 1.5rem; font-weight: bold; color: #888; width: 40px; }
+        .lb-name { font-size: 1.5rem; font-weight: bold; text-align: left; flex-grow: 1; }
+        .lb-score { font-size: 1.5rem; font-weight: 800; color: var(--primary); }
+
+        #challengeView { background: white; border-radius: 15px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); padding: 30px; }
+        .challenge-title { color: var(--challenge); font-size: 2rem; margin-top: 0; }
+        .play-btn { background-color: var(--challenge); color: white; border: none; padding: 15px 30px; border-radius: 8px; font-size: 1.2rem; cursor: pointer; font-weight: bold; width: 100%; margin-top: 15px;}
+        .play-btn:hover { background-color: #E67340; }
+        .game-board { background: var(--bg); padding: 30px; border-radius: 15px; margin-top: 20px; border: 3px solid var(--challenge); }
+        .game-sentence { font-size: 1.8rem; font-weight: bold; color: #333; margin-bottom: 30px; }
+        .answer-grid { display: flex; flex-direction: column; gap: 15px; }
+        .answer-btn { background: white; border: 2px solid var(--primary); color: var(--primary); padding: 15px; font-size: 1.2rem; font-weight: bold; border-radius: 8px; cursor: pointer; transition: all 0.2s;}
+        .answer-btn:hover { background: var(--primary); color: white; }
+    </style>
+</head>
+<body>
+
+    <div class="nav-bar">
+        <button class="nav-btn active" id="btnManage" onclick="switchTab('manage')">📝 Manage Classes</button>
+        <button class="nav-btn" id="btnLeader" onclick="switchTab('leaderboard')">🏆 Leaderboards</button>
+        <button class="nav-btn" id="btnChallenge" onclick="switchTab('challenge')">🎯 Challenges</button>
+        <div class="cloud-status">☁️ Cloud Synced</div>
+    </div>
+
+    <div id="managerView">
+        <div class="input-group">
+            <input type="text" id="nameInput" placeholder="Student name..." onkeypress="handleEnter(event)">
+            <input type="text" id="formInput" placeholder="Class/Form (e.g., Form 1)" onkeypress="handleEnter(event)">
+            <button class="add-btn" onclick="addStudent()">+ Add Student</button>
+        </div>
+        <div class="filter-group">
+            <label for="classFilter">Viewing Class: </label>
+            <select id="classFilter" onchange="render()"></select>
+            <button class="toggle-pin-btn" id="togglePinsBtn" onclick="toggleAllPins()">👁️ Show PINs</button>
+            <button class="export-btn" onclick="exportToCSV()">📥 Export PINs</button>
+        </div>
+        <div class="student-grid" id="studentList">Loading students from cloud...</div>
+    </div>
+
+    <div id="leaderboardView"></div>
+
+    <div id="challengeView">
+        <h2 class="challenge-title">Grammar Challenge Arena</h2>
+        <div id="challengeSetup">
+            <p style="font-size: 1.1rem; color: #555;">Select a student and set their wager!</p>
+            <div style="display: flex; flex-direction: column; gap: 15px;">
+                <select id="challengeStudentSelect" style="font-size: 1.2rem; padding: 15px;"></select>
+                <input type="number" id="challengeWager" placeholder="Points to Wager (e.g., 20)" style="font-size: 1.2rem; padding: 15px;">
+                <button class="play-btn" onclick="startChallenge()">Start Challenge</button>
+            </div>
+        </div>
+        <div id="challengeGame" class="game-board" style="display: none;">
+            <p style="color: #888; font-weight: bold; text-transform: uppercase;" id="playingInfo">Student risking X points...</p>
+            <div class="game-sentence" id="displaySentence">"The sentence will appear here."</div>
+            <div class="answer-grid">
+                <button class="answer-btn" onclick="submitAnswer('Present Simple')">Present Simple</button>
+                <button class="answer-btn" onclick="submitAnswer('Present Continuous')">Present Continuous</button>
+                <button class="answer-btn" onclick="submitAnswer('Past Simple')">Past Simple</button>
+            </div>
+            <button onclick="cancelChallenge()" style="margin-top: 20px; background: none; border: none; color: #aaa; text-decoration: underline; cursor: pointer;">Cancel Challenge</button>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
+        import { getFirestore, collection, getDocs, doc, setDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyDTXsETgPl9jWi5saEmRS-GaD1DR-Bw19c",
+            authDomain: "classroomapp-1cd49.firebaseapp.com",
+            projectId: "classroomapp-1cd49",
+            storageBucket: "classroomapp-1cd49.firebasestorage.app",
+            messagingSenderId: "54963068014",
+            appId: "1:54963068014:web:1cf89fced2f7ef2b6d5a7f"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        let students = [];
+        window.pinsVisible = false;
+
+        const rewards = [{ name: "Eat in Class", cost: 50 }, { name: "Choose the Music", cost: 30 }, { name: "Homework Pass", cost: 100 }, { name: "Sit with a Friend", cost: 40 }];
+        const sentenceBank = [
+            { text: "Erica works at a school.", answer: "Present Simple" }, { text: "Deb does not like ice cream.", answer: "Present Simple" },
+            { text: "Erica is tall.", answer: "Present Simple" }, { text: "Deb sees a yellow sun.", answer: "Present Simple" },
+            { text: "Erica is playing football.", answer: "Present Continuous" }, { text: "Erica loved ice cream.", answer: "Past Simple" },
+            { text: "Deb was shy.", answer: "Past Simple" }, { text: "Erica saw a blue bird.", answer: "Past Simple" }
+        ];
+
+        let currentChallengerId = null;
+        let currentWager = 0;
+        let currentCorrectAnswer = "";
+
+        // Listen for real-time updates from Firebase
+        onSnapshot(collection(db, "students"), (snapshot) => {
+            students = [];
+            snapshot.forEach((doc) => {
+                students.push(doc.data());
+            });
+            window.render();
+        });
+
+        async function saveToCloud(student) {
+            await setDoc(doc(db, "students", student.id.toString()), student);
+        }
+
+        window.addStudent = async function() {
+            const name = document.getElementById('nameInput').value.trim();
+            const form = document.getElementById('formInput').value.trim() || "General"; 
+            if (name) { 
+                const newStudent = { 
+                    id: Date.now(), 
+                    name: name, 
+                    score: 0, 
+                    form: form,
+                    pin: Math.floor(1000 + Math.random() * 9000).toString() 
+                };
+                document.getElementById('nameInput').value = ''; 
+                await saveToCloud(newStudent);
+            }
+        }
+
+        window.handleEnter = function(e) { if (e.key === 'Enter') window.addStudent(); }
+        
+        window.toggleAllPins = function() {
+            window.pinsVisible = !window.pinsVisible;
+            const btn = document.getElementById('togglePinsBtn');
+            btn.innerHTML = window.pinsVisible ? '🙈 Hide PINs' : '👁️ Show PINs';
+            window.render();
+        }
+
+        // NEW: Export to CSV Function
+        window.exportToCSV = function() {
+            if (students.length === 0) {
+                alert("You have no students to export yet!");
+                return;
+            }
+
+            // Create the headers for the spreadsheet
+            let csvContent = "Class/Form,Student Name,PIN\n";
+
+            // Sort the students by Class first, then alphabetically by Name
+            let sortedStudents = [...students].sort((a, b) => {
+                if (a.form === b.form) {
+                    return a.name.localeCompare(b.name);
+                }
+                return a.form.localeCompare(b.form);
+            });
+
+            // Loop through students and add them to the file
+            sortedStudents.forEach(student => {
+                // If a name has a comma in it, we wrap it in quotes so Excel doesn't break
+                let safeName = student.name.includes(',') ? `"${student.name}"` : student.name;
+                let safeForm = student.form.includes(',') ? `"${student.form}"` : student.form;
+                
+                csvContent += `${safeForm},${safeName},${student.pin}\n`;
+            });
+
+            // Create the downloadable file
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement("a");
+            const url = URL.createObjectURL(blob);
+            
+            link.setAttribute("href", url);
+            link.setAttribute("download", "Student_PIN_List.csv");
+            link.style.visibility = 'hidden';
+            
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        window.editName = async function(id) {
+            const student = students.find(s => s.id === id);
+            if (student) {
+                const newName = prompt("Edit student's name:", student.name);
+                if (newName !== null && newName.trim() !== "") { 
+                    student.name = newName.trim(); 
+                    await saveToCloud(student);
+                }
+            }
+        }
+        
+        window.changeScore = async function(id, amount) { 
+            const student = students.find(s => s.id === id); 
+            if (student) { 
+                student.score += amount; 
+                await saveToCloud(student);
+            } 
+        }
+
+        window.customChange = async function(id, direction) {
+            const input = document.getElementById(`custom-${id}`);
+            const amount = parseInt(input.value);
+            if (isNaN(amount) || amount <= 0) return alert("Please enter a valid number of points.");
+            const student = students.find(s => s.id === id);
+            if (!student) return;
+            student.score += direction * amount;
+            input.value = '';
+            await saveToCloud(student);
+        }
+        
+        window.redeemReward = async function(id) {
+            const student = students.find(s => s.id === id); 
+            const cost = parseInt(document.getElementById(`shop-${id}`).value); 
+            if (student.score >= cost) { 
+                student.score -= cost; 
+                alert(`Reward Redeemed!`); 
+                await saveToCloud(student);
+            } else { 
+                alert(`Not enough points!`); 
+            }
+        }
+        
+        window.removeStudent = async function(id) { 
+            if(confirm("Remove this student?")) { 
+                await deleteDoc(doc(db, "students", id.toString()));
+            } 
+        }
+
+        /* --- CHALLENGE FUNCTIONS --- */
+        window.updateChallengeDropdown = function() {
+            const select = document.getElementById('challengeStudentSelect');
+            select.innerHTML = '<option value="">-- Choose a Student --</option>';
+            const sortedStudents = [...students].sort((a, b) => a.name.localeCompare(b.name));
+            sortedStudents.forEach(s => { select.innerHTML += `<option value="${s.id}">${s.name} (${s.form}) - Score: ${s.score}</option>`; });
+        }
+        
+        window.startChallenge = function() {
+            const studentId = document.getElementById('challengeStudentSelect').value; const wagerInput = document.getElementById('challengeWager').value;
+            if (!studentId) return alert("Please select a student first!");
+            const wager = parseInt(wagerInput); const student = students.find(s => s.id == studentId);
+            if (isNaN(wager) || wager <= 0) return alert("Please enter a valid number of points.");
+            if (student.score < wager) return alert(`${student.name} only has ${student.score} points.`);
+
+            currentChallengerId = student.id; currentWager = wager;
+            const randomPick = sentenceBank[Math.floor(Math.random() * sentenceBank.length)];
+            currentCorrectAnswer = randomPick.answer;
+
+            document.getElementById('displaySentence').innerText = `"${randomPick.text}"`;
+            document.getElementById('playingInfo').innerText = `${student.name} is risking ${wager} points!`;
+            document.getElementById('challengeSetup').style.display = 'none'; document.getElementById('challengeGame').style.display = 'block';
+        }
+        
+        window.submitAnswer = async function(chosenTense) {
+            const student = students.find(s => s.id == currentChallengerId);
+            if (chosenTense === currentCorrectAnswer) { 
+                student.score += currentWager; 
+                alert(`🎉 CORRECT!`); 
+            } else { 
+                student.score -= currentWager; 
+                alert(`❌ INCORRECT! The answer was ${currentCorrectAnswer}.`); 
+            }
+            await saveToCloud(student);
+            window.cancelChallenge();
+        }
+        
+        window.cancelChallenge = function() {
+            document.getElementById('challengeWager').value = ''; document.getElementById('challengeStudentSelect').value = '';
+            document.getElementById('challengeSetup').style.display = 'block'; document.getElementById('challengeGame').style.display = 'none';
+        }
+
+        /* --- UI MANAGEMENT --- */
+        window.switchTab = function(tab) {
+            document.getElementById('btnManage').className = tab === 'manage' ? 'nav-btn active' : 'nav-btn';
+            document.getElementById('btnLeader').className = tab === 'leaderboard' ? 'nav-btn active' : 'nav-btn';
+            document.getElementById('btnChallenge').className = tab === 'challenge' ? 'nav-btn active' : 'nav-btn';
+            document.getElementById('managerView').style.display = tab === 'manage' ? 'block' : 'none';
+            document.getElementById('leaderboardView').style.display = tab === 'leaderboard' ? 'block' : 'none';
+            document.getElementById('challengeView').style.display = tab === 'challenge' ? 'block' : 'none';
+            if(tab === 'leaderboard') window.renderLeaderboards();
+            if(tab === 'challenge') window.updateChallengeDropdown();
+        }
+        
+        window.updateFilterDropdown = function() {
+            const filterSelect = document.getElementById('classFilter'); const currentSelection = filterSelect.value;
+            const allForms = ["All Classes", ...new Set(students.map(s => s.form))].sort();
+            filterSelect.innerHTML = allForms.map(form => `<option value="${form}">${form}</option>`).join('');
+            if (allForms.includes(currentSelection)) filterSelect.value = currentSelection;
+        }
+        
+        window.renderLeaderboards = function() {
+            const container = document.getElementById('leaderboardView'); container.innerHTML = ''; 
+            if (students.length === 0) return container.innerHTML = "<h2>No students added yet!</h2>";
+            container.innerHTML += window.createLeaderboardHTML("🏆 Overall Top Students", students);
+            const uniqueForms = [...new Set(students.map(s => s.form))].sort();
+            if (uniqueForms.length > 1) {
+                uniqueForms.forEach(form => {
+                    const classStudents = students.filter(s => s.form === form);
+                    container.innerHTML += window.createLeaderboardHTML(`🏅 ${form} Leaderboard`, classStudents);
+                });
+            }
+        }
+        
+        window.createLeaderboardHTML = function(title, studentGroup) {
+            const sorted = [...studentGroup].sort((a, b) => b.score - a.score);
+            let rows = sorted.map((student, index) => {
+                let rankDisplay = `#${index + 1}`;
+                if (index === 0) rankDisplay = '🥇'; if (index === 1) rankDisplay = '🥈'; if (index === 2) rankDisplay = '🥉';
+                return `<div class="leaderboard-row"><div class="rank">${rankDisplay}</div><div class="lb-name">${student.name} <span style="font-size: 0.8rem; font-weight: normal; color: #888;">(${student.form})</span></div><div class="lb-score">${student.score} pts</div></div>`;
+            }).join('');
+            return `<div class="leaderboard-section"><h2>${title}</h2>${rows}</div>`;
+        }
+        
+        window.render = function() {
+            window.updateFilterDropdown(); 
+            if (document.getElementById('challengeView').style.display === 'block') window.updateChallengeDropdown();
+            
+            const list = document.getElementById('studentList'); const filterValue = document.getElementById('classFilter').value || "All Classes"; 
+            list.innerHTML = ''; 
+            const studentsToShow = (filterValue === "All Classes") ? students : students.filter(s => s.form === filterValue);
+            
+            studentsToShow.forEach(student => {
+                let optionsHTML = rewards.map(r => `<option value="${r.cost}">${r.name} (${r.cost} pts)</option>`).join('');
+                const displayPin = window.pinsVisible ? student.pin : '••••';
+
+                // --- NEW: LAST LOGIN LOGIC ---
+                let loginText = "Last seen: Never";
+                if (student.lastLogin) {
+                    let dateObj = new Date(student.lastLogin);
+                    // Formats date nicely, e.g. "Apr 6, 03:30 PM"
+                    loginText = "Last seen: " + dateObj.toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+                }
+
+                const card = document.createElement('div'); card.className = 'student-card';
+                card.innerHTML = `
+                    <button class="delete-btn" onclick="removeStudent(${student.id})" title="Remove Student">×</button>
+                    <div class="student-header"><h2 class="student-name">${student.name}</h2><button class="edit-btn" onclick="editName(${student.id})">Edit</button></div>
+                    <div class="student-form">${student.form}</div>
+                    <div class="student-pin">PIN: ${displayPin}</div>
+                    <div class="student-login-time">${loginText}</div>
+                    <div class="student-score">${student.score}</div>
+                    <div class="point-section">
+                        <span class="point-label">Add Points</span>
+                        <div class="point-row"><button class="pt-btn btn-green" onclick="changeScore(${student.id}, 5)">+5</button><button class="pt-btn btn-green" onclick="changeScore(${student.id}, 10)">+10</button><button class="pt-btn btn-green" onclick="changeScore(${student.id}, 25)">+25</button><button class="pt-btn btn-green" onclick="changeScore(${student.id}, 50)">+50</button><button class="pt-btn btn-green" onclick="changeScore(${student.id}, 100)">+100</button></div>
+                        <span class="point-label">Deduct Points</span>
+                        <div class="point-row"><button class="pt-btn btn-red" onclick="changeScore(${student.id}, -5)">-5</button><button class="pt-btn btn-red" onclick="changeScore(${student.id}, -10)">-10</button><button class="pt-btn btn-red" onclick="changeScore(${student.id}, -25)">-25</button><button class="pt-btn btn-red" onclick="changeScore(${student.id}, -50)">-50</button><button class="pt-btn btn-red" onclick="changeScore(${student.id}, -100)">-100</button></div>
+                        <span class="point-label" style="margin-top:8px;">Custom Amount</span>
+                        <div class="point-row">
+                            <input type="number" id="custom-${student.id}" placeholder="Enter points..." min="1" style="min-width:0; flex:2; font-size:0.95rem; padding:8px;">
+                            <button class="pt-btn btn-green" style="flex:1;" onclick="customChange(${student.id}, 1)">+ Add</button>
+                            <button class="pt-btn btn-red" style="flex:1;" onclick="customChange(${student.id}, -1)">− Rest</button>
+                        </div>
+                    </div>
+                    <div class="shop-section"><span class="shop-title">Class Shop</span><select id="shop-${student.id}">${optionsHTML}</select><button class="btn-buy" onclick="redeemReward(${student.id})">Redeem Reward</button></div>
+                `;
+                list.appendChild(card);
+            });
+            if(document.getElementById('leaderboardView').style.display === 'block') window.renderLeaderboards();
+        }
+    </script>
+</body>
+</html>

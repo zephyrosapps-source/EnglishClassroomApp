@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="google" content="notranslate">
+    <title>Student Portal</title>
+    <style>
+        /* --- STYLING SECTION --- */
+        :root {
+            --primary: #4A90E2; --success: #2ECC71; --danger: #E74C3C;  
+            --gold: #FFD700; --bg: #1A252F; --card: #FFFFFF;    
+            --challenge: #FF7F50; --reading: #9B59B6; --writing: #E67E22; --slots: #E91E63; --arena: #1ABC9C;
+        }
+        
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; background-color: var(--bg); margin: 0; padding: 0; display: flex; justify-content: center; align-items: center; min-height: 100vh; color: white; text-align: center; user-select: none; -webkit-user-select: none; }
+        .container { background: var(--card); color: #333; padding: 30px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); width: 90%; max-width: 450px; margin: 20px 0; }
+        
+        #loginScreen h1 { color: var(--primary); margin-top: 0; font-size: 2.2rem; }
+        #loginScreen p { color: #7f8c8d; font-size: 1.1rem; margin-bottom: 25px; }
+        .pin-input { font-size: 2rem; padding: 15px; width: 80%; text-align: center; letter-spacing: 5px; border: 3px solid #ddd; border-radius: 12px; margin-bottom: 20px; outline: none; }
+        .pin-input:focus { border-color: var(--primary); }
+        .login-btn { background-color: var(--success); color: white; border: none; padding: 15px; border-radius: 12px; font-size: 1.2rem; cursor: pointer; font-weight: bold; width: 100%; transition: 0.1s; }
+        .login-btn:active { transform: scale(0.95); }
+        .error-msg { color: var(--danger); font-weight: bold; margin-top: 15px; display: none; }
+
+        #dashboardScreen { display: none; }
+        .nav-tabs { display: flex; gap: 5px; margin-bottom: 20px; flex-wrap: wrap; }
+        .tab-btn { flex: 1; padding: 10px 5px; border: none; border-radius: 8px; font-weight: bold; font-size: 0.8rem; cursor: pointer; background: #eee; color: #555; }
+        .tab-btn.active { background: var(--primary); color: white; }
+        #tabArena.active { background: var(--arena); }
+        #tabChallenge.active { background: var(--challenge); }
+        #tabReading.active { background: var(--reading); }
+        #tabWriting.active { background: var(--writing); }
+        #tabSlots.active { background: var(--slots); }
+
+        .student-header { margin-bottom: 20px; border-bottom: 2px dashed #eee; padding-bottom: 20px; }
+        .student-name { font-size: 2.2rem; color: #2C3E50; margin: 0 0 5px 0; }
+        .student-form { font-size: 1rem; color: #7f8c8d; text-transform: uppercase; font-weight: bold; }
+        .score-box { background: #F5F7FA; border-radius: 15px; padding: 30px; border: 3px solid var(--primary); margin-bottom: 20px;}
+        .student-score { font-size: 4.5rem; font-weight: 900; color: var(--primary); margin: 0; line-height: 1; transition: 0.2s;}
+
+        /* DAILY CAP UI */
+        .cap-tracker { background: #FEF9E7; border: 2px solid var(--gold); border-radius: 12px; padding: 15px; margin-bottom: 20px; }
+        .cap-bar-bg { background: #ddd; height: 12px; border-radius: 6px; margin-top: 8px; overflow: hidden; }
+        .cap-bar-fill { background: var(--gold); height: 100%; width: 0%; transition: width 0.5s ease; }
+        .limit-alert { color: var(--danger); font-weight: bold; font-size: 0.9rem; margin-top: 10px; display: none; }
+
+        /* GLOBAL PENALTY UI */
+        .global-penalty { display: none; background: #FDEDEC; border: 3px dashed var(--danger); border-radius: 12px; padding: 20px; margin-bottom: 20px; }
+        .timer-display { font-size: 2.5rem; font-weight: 900; color: #333; letter-spacing: 2px; }
+
+        .action-box { border-radius: 15px; padding: 20px; margin-bottom: 20px; }
+        .wager-btn { width: 100%; padding: 15px 5px; font-size: 1.2rem; font-weight: bold; border: none; border-radius: 8px; cursor: pointer; color: white; transition: 0.1s; }
+        .wager-btn:active { transform: scale(0.95); }
+        .wager-btn:disabled { background: #ccc !important; cursor: not-allowed; }
+        
+        .profit-tracker { font-size: 1.3rem; font-weight: 900; margin: 10px 0; padding: 10px; background: white; border-radius: 8px; border: 2px solid #ddd; }
+
+        .live-timer { font-size: 2rem; font-weight: 900; color: var(--danger); margin-bottom: 10px; background: #fff; padding: 5px; border-radius: 8px; border: 2px solid var(--danger); display: inline-block; width: 100px;}
+        .game-sentence { font-size: 1.3rem; font-weight: bold; color: #333; margin: 10px 0 20px 0; padding: 20px; background: #F5F7FA; border-radius: 12px; border: 2px solid #ddd;}
+        .answer-grid { display: flex; flex-direction: column; gap: 10px; }
+        .answer-btn { background: white; padding: 15px; font-size: 1.1rem; font-weight: bold; border-radius: 8px; cursor: pointer; transition: 0.2s;}
+        
+        .sentence-area, .word-bank { display: flex; flex-wrap: wrap; gap: 10px; min-height: 80px; padding: 15px; border-radius: 12px; margin-bottom: 20px; }
+        .sentence-area { background: #F5F7FA; border: 2px dashed #BDC3C7; }
+        .word-bank { background: #EAEDED; justify-content: center; }
+        .word-box { background: white; border: 2px solid var(--writing); font-weight: bold; font-size: 1.1rem; padding: 10px 15px; border-radius: 8px; cursor: pointer; }
+
+        .slot-machine { display: flex; justify-content: space-between; gap: 10px; margin: 20px 0; }
+        .slot-box { flex: 1; background: white; border: 4px solid var(--slots); border-radius: 12px; aspect-ratio: 1; display: flex; align-items: center; justify-content: center; font-size: 0.9rem; font-weight: 900; color: #333; text-transform: uppercase; box-shadow: inset 0 5px 10px rgba(0,0,0,0.1); }
+        .slots-action-grid { display: flex; gap: 10px; margin-top: 20px; }
+        .slots-action-grid button { flex: 1; }
+
+        .forfeit-btn { background: none; border: none; color: var(--danger); font-weight: bold; margin-top: 15px; cursor: pointer; text-decoration: underline; }
+
+        /* Arena Specific */
+        .arena-card { background: white; border: 2px solid var(--arena); color: #333; padding: 15px; border-radius: 12px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+        .arena-host-info { text-align: left; }
+        .arena-pot { color: var(--writing); font-weight: 900; font-size: 1.3rem; }
+    </style>
+</head>
+<body translate="no" class="notranslate" oncopy="return false" oncut="return false" onpaste="return false">
+
+    <div class="container" id="loginScreen">
+        <h1>Student Portal</h1>
+        <input type="password" id="pinInput" class="pin-input" maxlength="4" placeholder="••••" style="letter-spacing: 10px;">
+        <button class="login-btn" onclick="login()">Enter</button>
+        <div class="error-msg" id="errorMsg">Incorrect PIN.</div>
+    </div>
+
+    <div class="container" id="dashboardScreen">
+        <div class="global-penalty" id="globalPenaltyBox">
+            <h3 style="color: var(--danger); margin-top:0;">Study Lockdown Active</h3>
+            <p style="color: #666; font-size: 0.9rem;">You made a mistake! Take a deep breath and study your notes.</p>
+            <div class="timer-display" id="globalPenaltyTimer">02:00</div>
+        </div>
+
+        <div class="nav-tabs">
+            <button class="tab-btn active" id="tabStats" onclick="switchTab('stats')">Stats</button>
+            <button class="tab-btn" id="tabArena" onclick="switchTab('arena')">Arena</button>
+            <button class="tab-btn" id="tabSlots" onclick="switchTab('slots')">Verbs</button>
+            <button class="tab-btn" id="tabChallenge" onclick="switchTab('challenge')">Grammar</button>
+            <button class="tab-btn" id="tabReading" onclick="switchTab('reading')">Read</button>
+            <button class="tab-btn" id="tabWriting" onclick="switchTab('writing')">Write</button>
+        </div>
+
+        <div id="statsView">
+            <div class="student-header">
+                <h2 class="student-name" id="displayName">Name</h2>
+                <div class="student-form" id="displayForm">Class</div>
+            </div>
+            <div class="score-box">
+                <div style="color: #888; font-weight: bold;">TOTAL POINTS</div>
+                <div class="student-score" id="displayScore">0</div>
+            </div>
+
+            <div class="cap-tracker">
+                <div style="display:flex; justify-content:space-between; font-weight:bold;">
+                    <span style="color:#856404;">Daily Earnings</span>
+                    <span style="color:#856404;" id="capCounter">0 / 100,000</span>
+                </div>
+                <div class="cap-bar-bg"><div class="cap-bar-fill" id="capBar"></div></div>
+                <div style="font-size: 0.75rem; color: #999; margin-top:5px;">(Arena Duels are exempt from the cap)</div>
+                <div class="limit-alert" id="limitAlert">⚠️ Daily Limit Reached (100,000)! Single-player games are locked until tomorrow.</div>
+            </div>
+        </div>
+
+        <div id="arenaView" style="display: none;">
+            <div id="arenaLobby">
+                <div class="action-box" id="duelHostControls" style="background: #E8F8F5; border: 3px solid var(--arena);">
+                    <h3 style="color: var(--arena); margin-top:0;">Typing Duel</h3>
+                    <p style="font-size: 0.9rem; color: #666;">Winner takes the Pot. Max Wager: 1000</p>
+                    <input type="number" id="duelWagerInput" class="pin-input" style="width: 60%; font-size: 1.5rem;" placeholder="Wager">
+                    <button class="wager-btn" style="background: var(--arena);" onclick="hostDuel()">Host Match</button>
+                </div>
+                <div id="myHostedDuel" class="action-box" style="display:none; background: #FEF9E7; border: 3px solid var(--gold);">
+                    <h3 style="color: #D4AC0D; margin-top:0;">Match Hosted!</h3>
+                    <p style="color: #333; font-weight:bold;">Waiting for an opponent...</p>
+                    <button class="wager-btn" style="background: var(--danger); margin-top:10px;" onclick="cancelDuel()">Cancel & Refund</button>
+                </div>
+                
+                <h3 style="color: var(--arena); text-align: left; margin-bottom: 10px; border-bottom: 2px solid #eee; padding-bottom: 5px;">Open Challenges</h3>
+                <div id="openDuelsList"></div>
+            </div>
+
+            <div id="activeArenaMatch" style="display: none;">
+                <div id="duelCountdown" style="font-size: 6rem; font-weight: 900; color: var(--danger); margin: 50px 0;">3</div>
+                <div id="duelGameArea" style="display: none;">
+                    <div class="live-timer" id="duelLiveTimer">0:20</div>
+                    <div style="color: var(--arena); font-weight: bold; margin-bottom: 10px;">CAPITAL first letter required!</div>
+                    <img id="duelImage" src="" style="width: 180px; height: 180px; object-fit: contain; margin-bottom: 15px; border-radius: 12px; background: white; padding: 10px; border: 2px solid #eee;">
+                    <input type="text" id="duelWordInput" class="pin-input" placeholder="Type here" style="width: 80%; text-align: center; letter-spacing: 2px; font-size: 1.5rem;">
+                    <button class="wager-btn" style="background: var(--success); font-size: 1.5rem;" onclick="submitDuelGuess()">SEND IT!</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="slotsView" style="display: none;">
+            <div id="slotsSetup" class="action-box" style="background: #FCE4EC; border: 3px solid var(--slots);">
+                <h3 style="color: var(--slots); margin-top:0;">Irregular Slots</h3>
+                <p style="font-size: 0.9rem; color: #666;">Infinitive - Past - Past Participle</p>
+                <input type="number" id="slotWagerInput" class="pin-input" style="width: 60%; font-size: 1.5rem; letter-spacing: 2px;" placeholder="Points">
+                <button class="wager-btn" id="btnSlots" style="background: var(--slots);" onclick="startSlots()">Spin to Double Points!</button>
+            </div>
+            <div id="activeSlotsGame" style="display: none;">
+                <div class="live-timer" id="slotsLiveTimer" style="display: none;">0:07</div>
+                <div style="color: var(--slots); font-weight: bold; margin-bottom: 10px;">Are these 3 verbs perfectly correct?</div>
+                <div class="slot-machine">
+                    <div class="slot-box" id="slot1">...</div>
+                    <div class="slot-box" id="slot2">...</div>
+                    <div class="slot-box" id="slot3">...</div>
+                </div>
+                <div class="slots-action-grid" id="slotsActionArea" style="display: none;">
+                    <button class="wager-btn" style="background: var(--success);" onclick="submitSlotGuess(true)">Valid!</button>
+                    <button class="wager-btn" style="background: var(--danger);" onclick="submitSlotGuess(false)">Fake!</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="challengeView" style="display: none;">
+            <div id="wagerSetup" class="action-box" style="background: #FFF3E0; border: 3px solid var(--challenge);">
+                <h3 style="color: var(--challenge); margin-top:0;">Grammar Arena</h3>
+                <p style="font-size: 0.9rem; color: #666;">Fixed Reward: <strong>30,000 pts</strong></p>
+                <div class="profit-tracker" style="color:var(--success); border-color:var(--success);">Net Profit: +10,000 pts</div>
+                <button class="wager-btn" id="btnGrammarStart" style="background: var(--challenge);" onclick="startGrammar()">Pay 20,000 pts to Play</button>
+            </div>
+            <div id="activeGame" style="display: none;">
+                <div class="live-timer" id="grammarLiveTimer">1:10</div>
+                <div style="color: var(--challenge); font-weight: bold;">Win = 30,000 pts | Lose = Penalty Lock</div>
+                <div class="game-sentence" id="gameSentence"></div>
+                <div class="answer-grid">
+                    <button class="answer-btn" style="border: 2px solid var(--challenge); color: var(--challenge);" onclick="submitGrammar('Present Simple')">Present Simple</button>
+                    <button class="answer-btn" style="border: 2px solid var(--challenge); color: var(--challenge);" onclick="submitGrammar('Present Continuous')">Present Continuous</button>
+                    <button class="answer-btn" style="border: 2px solid var(--challenge); color: var(--challenge);" onclick="submitGrammar('Past Simple')">Past Simple</button>
+                </div>
+                <button class="forfeit-btn" onclick="forfeitGame('grammar')">Forfeit & Lose Entry Fee</button>
+            </div>
+        </div>
+
+        <div id="readingView" style="display: none;">
+            <div id="readingSetup" class="action-box" style="background: #F4ECF7; border: 3px solid var(--reading);">
+                <h3 style="color: var(--reading); margin-top:0;">Sudden Death Reading</h3>
+                <p style="font-size: 0.9rem; color: #666;">Fixed Reward: <strong>40,000 pts</strong></p>
+                <div class="profit-tracker" style="color:var(--success); border-color:var(--success);">Net Profit: +20,000 pts</div>
+                <button class="wager-btn" id="btnReadingStart" style="background: var(--reading);" onclick="startReading()">Pay 20,000 pts to Play</button>
+            </div>
+            <div id="activeReadingGame" style="display: none;">
+                <div class="live-timer" id="readingLiveTimer">3:00</div>
+                <div style="color: var(--reading); font-weight: bold;" id="readingProgressText">Question 1 of 5</div>
+                <div class="game-sentence" id="readingStatement" style="border-color: var(--reading);"></div>
+                <div class="answer-grid">
+                    <button class="answer-btn" style="border: 2px solid var(--reading); color: var(--reading);" onclick="submitReading('True')">True</button>
+                    <button class="answer-btn" style="border: 2px solid var(--reading); color: var(--reading);" onclick="submitReading('False')">False</button>
+                </div>
+                <button class="forfeit-btn" onclick="forfeitGame('reading')">Forfeit & Lose Entry Fee</button>
+            </div>
+        </div>
+
+        <div id="writingView" style="display: none;">
+            <div id="writingSetup" class="action-box" style="background: #FEF5E7; border: 3px solid var(--writing);">
+                <h3 style="color: var(--writing); margin-top:0;">Sentence Builder</h3>
+                <p style="font-size: 0.9rem; color: #666;">Fixed Reward: <strong>30,000 pts</strong></p>
+                <div class="profit-tracker" style="color:var(--success); border-color:var(--success);">Net Profit: +20,000 pts</div>
+                <button class="wager-btn" id="btnWritingStart" style="background: var(--writing);" onclick="startWriting()">Pay 10,000 pts to Play</button>
+            </div>
+            <div id="activeWritingGame" style="display: none;">
+                <div class="live-timer" id="writingLiveTimer">1:20</div>
+                <div style="color: var(--writing); font-weight: bold; margin-bottom: 10px;">Win = 30,000 pts | Lose = Penalty Lock</div>
+                <div class="sentence-area" id="sentenceArea"></div>
+                <div class="word-bank" id="wordBank"></div>
+                <button class="wager-btn" style="background: var(--success); width: 100%; margin-bottom: 10px;" onclick="checkWriting()">Check Answer</button>
+                <button class="forfeit-btn" onclick="forfeitGame('writing')">Forfeit & Lose Entry Fee</button>
+            </div>
+        </div>
+
+        <button onclick="logout()" style="background: none; border: none; color: #888; margin-top: 20px; text-decoration: underline; cursor: pointer;">Log Out</button>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
+        import { getFirestore, collection, query, where, getDocs, doc, onSnapshot, updateDoc, setDoc, deleteDoc, runTransaction } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+
+        const app = initializeApp({
+            apiKey: "AIzaSyDTXsETgPl9jWi5saEmRS-GaD1DR-Bw19c",
+            authDomain: "classroomapp-1cd49.firebaseapp.com",
+            projectId: "classroomapp-1cd49"
+        });
+        const db = getFirestore(app);
+        
+        let unsub = null; let unsubDuels = null; let currentStudentId = null; let sd = null;
+        let pInt = null; let livePlayTimer = null; 
+        const DAILY_CAP = 100000; // 100,000 Point Cap
+
+        // --- ANTI-CHEAT: TRUE SERVER TIME SYNC ---
+        let timeOffset = 0; 
+        async function syncServerTime() {
+            try {
+                let res = await fetch("https://worldtimeapi.org/api/timezone/Etc/UTC");
+                let data = await res.json();
+                timeOffset = (data.unixtime * 1000) - Date.now(); 
+            } catch(e) {}
+        }
+        function getTrueNow() { return Date.now() + timeOffset; }
+        syncServerTime();
+
+        // BANKS
+        const sentenceBank = [
+            { text: "Erica works at a school.", answer: "Present Simple" }, { text: "Deb does not like ice cream.", answer: "Present Simple" },
+            { text: "Erica is tall.", answer: "Present Simple" }, { text: "Erica is playing football.", answer: "Present Continuous" }, 
+            { text: "Deb was shy.", answer: "Past Simple" }, { text: "Erica saw a blue bird.", answer: "Past Simple" }
+        ];
+
+        const readingBank = [
+            { text: "Debbie is moving to a new school.", answer: "True", expl: "" },
+            { text: "Debbie wants to use the name 'Deborah' at her new school.", answer: "False", expl: "She wants 'Deb'." },
+            { text: "Debbie's mom loves the name 'Deb.'", answer: "False", expl: "Her mom wants Deborah." },
+            { text: "Erica thinks Debbie should get a radical new haircut.", answer: "False", expl: "Erica likes her hair." },
+            { text: "Debbie tripped and spilled soup on a boy.", answer: "True", expl: "On Steven Middleton." }
+        ];
+
+        const writingBank = [
+            { words: ["Debbie", "is", "moving", "to", "a", "new", "school."] },
+            { words: ["Erica", "is", "not", "helping", "her", "brother."] },
+            { words: ["They", "are", "packing", "clothes", "into", "boxes."] }
+        ];
+
+        const slotsBank = [
+            { b: "become", p: "became", pp: "become", fakes: ["becomed", "becamed", "becomen"] },
+            { b: "begin", p: "began", pp: "begun", fakes: ["begind", "begunned", "beginned"] },
+            { b: "bite", p: "bit", pp: "bitten", fakes: ["bited", "bote", "biten"] },
+            { b: "break", p: "broke", pp: "broken", fakes: ["breaked", "braked", "broked"] },
+            { b: "bring", p: "brought", pp: "brought", fakes: ["bringed", "brang", "brung"] },
+            { b: "build", p: "built", pp: "built", fakes: ["builded", "builten", "bilded"] },
+            { b: "buy", p: "bought", pp: "bought", fakes: ["buyed", "boughted", "bogen"] },
+            { b: "catch", p: "caught", pp: "caught", fakes: ["catched", "cotch", "caughted"] },
+            { b: "choose", p: "chose", pp: "chosen", fakes: ["choosed", "chossen", "cheesed"] },
+            { b: "come", p: "came", pp: "come", fakes: ["comed", "camed", "comen"] },
+            { b: "cost", p: "cost", pp: "cost", fakes: ["costed", "cast", "costen"] },
+            { b: "do", p: "did", pp: "done", fakes: ["doed", "doned", "didded"] },
+            { b: "draw", p: "drew", pp: "drawn", fakes: ["drawed", "drown", "drawen"] },
+            { b: "drink", p: "drank", pp: "drunk", fakes: ["drinked", "dronk", "dranken"] },
+            { b: "drive", p: "drove", pp: "driven", fakes: ["drived", "droven", "draved"] },
+            { b: "eat", p: "ate", pp: "eaten", fakes: ["eated", "aten", "eating"] },
+            { b: "fall", p: "fell", pp: "fallen", fakes: ["falled", "felled", "follen"] },
+            { b: "feel", p: "felt", pp: "felt", fakes: ["feeled", "felten", "felled"] },
+            { b: "find", p: "found", pp: "found", fakes: ["finded", "founded", "founden"] },
+            { b: "fly", p: "flew", pp: "flown", fakes: ["flyed", "flowed", "flewn"] },
+            { b: "forget", p: "forgot", pp: "forgotten", fakes: ["forgetted", "forgoten", "forgat"] },
+            { b: "get", p: "got", pp: "gotten", fakes: ["getted", "gotted", "gat"] },
+            { b: "give", p: "gave", pp: "given", fakes: ["gived", "gaven", "goven"] },
+            { b: "go", p: "went", pp: "gone", fakes: ["goed", "goned", "wenten"] },
+            { b: "grow", p: "grew", pp: "grown", fakes: ["growed", "grewed", "growen"] },
+            { b: "have", p: "had", pp: "had", fakes: ["haved", "hadden", "has"] },
+            { b: "hear", p: "heard", pp: "heard", fakes: ["heared", "hearden", "heerd"] },
+            { b: "hide", p: "hid", pp: "hidden", fakes: ["hided", "hiden", "hidde"] },
+            { b: "hit", p: "hit", pp: "hit", fakes: ["hitted", "hat", "hitten"] },
+            { b: "hold", p: "held", pp: "held", fakes: ["holded", "holden", "helded"] },
+            { b: "hurt", p: "hurt", pp: "hurt", fakes: ["hurted", "hurten", "hart"] },
+            { b: "keep", p: "kept", pp: "kept", fakes: ["keeped", "keepen", "kep"] },
+            { b: "know", p: "knew", pp: "known", fakes: ["knowed", "knewed", "knowen"] },
+            { b: "leave", p: "left", pp: "left", fakes: ["leaved", "lefted", "leaven"] },
+            { b: "lose", p: "lost", pp: "lost", fakes: ["losed", "loosed", "losten"] },
+            { b: "make", p: "made", pp: "made", fakes: ["maked", "maded", "maken"] },
+            { b: "meet", p: "met", pp: "met", fakes: ["meeted", "metted", "meeten"] },
+            { b: "pay", p: "paid", pp: "paid", fakes: ["payed", "paided", "payen"] },
+            { b: "put", p: "put", pp: "put", fakes: ["putted", "pat", "putten"] },
+            { b: "ride", p: "rode", pp: "ridden", fakes: ["rided", "rid", "roden"] },
+            { b: "ring", p: "rang", pp: "rung", fakes: ["ringed", "rong", "rungen"] },
+            { b: "run", p: "ran", pp: "run", fakes: ["runned", "ranned", "ron"] },
+            { b: "say", p: "said", pp: "said", fakes: ["sayed", "saided", "sayen"] },
+            { b: "see", p: "saw", pp: "seen", fakes: ["seed", "sawn", "sawed"] },
+            { b: "sell", p: "sold", pp: "sold", fakes: ["selled", "solded", "sellen"] },
+            { b: "send", p: "sent", pp: "sent", fakes: ["sended", "sented", "senden"] },
+            { b: "sing", p: "sang", pp: "sung", fakes: ["singed", "song", "sungen"] },
+            { b: "sit", p: "sat", pp: "sat", fakes: ["sitted", "sited", "satten"] },
+            { b: "sleep", p: "slept", pp: "slept", fakes: ["sleeped", "slepen", "slep"] },
+            { b: "speak", p: "spoke", pp: "spoken", fakes: ["speaked", "spoked", "speaken"] },
+            { b: "stand", p: "stood", pp: "stood", fakes: ["standed", "stooded", "standen"] },
+            { b: "steal", p: "stole", pp: "stolen", fakes: ["stealed", "stoled", "stealen"] },
+            { b: "swim", p: "swam", pp: "swum", fakes: ["swimmed", "swamed", "swommen"] },
+            { b: "take", p: "took", pp: "taken", fakes: ["taked", "tooken", "token"] },
+            { b: "teach", p: "taught", pp: "taught", fakes: ["teached", "tought", "taughted"] },
+            { b: "tell", p: "told", pp: "told", fakes: ["telled", "tolded", "tellen"] },
+            { b: "think", p: "thought", pp: "thought", fakes: ["thinked", "thunk", "thoughted"] },
+            { b: "throw", p: "threw", pp: "thrown", fakes: ["throwed", "threwed", "throwen"] },
+            { b: "understand", p: "understood", pp: "understood", fakes: ["understanded", "understode", "understanden"] },
+            { b: "wear", p: "wore", pp: "worn", fakes: ["weared", "woren", "warn"] },
+            { b: "win", p: "won", pp: "won", fakes: ["winned", "wan", "wonned"] },
+            { b: "write", p: "wrote", pp: "written", fakes: ["writed", "writted", "wroten"] }
+        ];
+
+const arenaBank = [
+            // --- FIREWALL-PROOF COLORS (SVGs) ---
+            { img: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400'%3E%3Crect width='400' height='400' fill='red'/%3E%3C/svg%3E", w: "Red" },
+            { img: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400'%3E%3Crect width='400' height='400' fill='blue'/%3E%3C/svg%3E", w: "Blue" },
+            { img: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400'%3E%3Crect width='400' height='400' fill='yellow'/%3E%3C/svg%3E", w: "Yellow" },
+            { img: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400'%3E%3Crect width='400' height='400' fill='green'/%3E%3C/svg%3E", w: "Green" },
+            { img: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400'%3E%3Crect width='400' height='400' fill='orange'/%3E%3C/svg%3E", w: "Orange Color" },
+            { img: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400'%3E%3Crect width='400' height='400' fill='purple'/%3E%3C/svg%3E", w: "Purple" },
+            { img: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400'%3E%3Crect width='400' height='400' fill='black'/%3E%3C/svg%3E", w: "Black" },
+            { img: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400'%3E%3Crect width='400' height='400' fill='white' stroke='black' stroke-width='10'/%3E%3C/svg%3E", w: "White" }, 
+            { img: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400'%3E%3Crect width='400' height='400' fill='pink'/%3E%3C/svg%3E", w: "Pink" },
+            { img: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400'%3E%3Crect width='400' height='400' fill='saddlebrown'/%3E%3C/svg%3E", w: "Brown" },
+
+            // --- FIREWALL-PROOF NUMBERS (SVGs) ---
+            { img: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400'%3E%3Crect width='400' height='400' fill='white' stroke='black' stroke-width='10'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='central' text-anchor='middle' font-size='200' font-family='sans-serif' font-weight='bold' fill='black'%3E0%3C/text%3E%3C/svg%3E", w: "Zero" },
+            { img: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400'%3E%3Crect width='400' height='400' fill='white' stroke='black' stroke-width='10'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='central' text-anchor='middle' font-size='200' font-family='sans-serif' font-weight='bold' fill='black'%3E1%3C/text%3E%3C/svg%3E", w: "One" },
+            { img: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400'%3E%3Crect width='400' height='400' fill='white' stroke='black' stroke-width='10'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='central' text-anchor='middle' font-size='200' font-family='sans-serif' font-weight='bold' fill='black'%3E2%3C/text%3E%3C/svg%3E", w: "Two" },
+            { img: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400'%3E%3Crect width='400' height='400' fill='white' stroke='black' stroke-width='10'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='central' text-anchor='middle' font-size='200' font-family='sans-serif' font-weight='bold' fill='black'%3E3%3C/text%3E%3C/svg%3E", w: "Three" },
+            { img: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400'%3E%3Crect width='400' height='400' fill='white' stroke='black' stroke-width='10'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='central' text-anchor='middle' font-size='200' font-family='sans-serif' font-weight='bold' fill='black'%3E4%3C/text%3E%3C/svg%3E", w: "Four" },
+            { img: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400'%3E%3Crect width='400' height='400' fill='white' stroke='black' stroke-width='10'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='central' text-anchor='middle' font-size='200' font-family='sans-serif' font-weight='bold' fill='black'%3E5%3C/text%3E%3C/svg%3E", w: "Five" },
+            { img: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400'%3E%3Crect width='400' height='400' fill='white' stroke='black' stroke-width='10'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='central' text-anchor='middle' font-size='200' font-family='sans-serif' font-weight='bold' fill='black'%3E10%3C/text%3E%3C/svg%3E", w: "Ten" },
+            { img: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400'%3E%3Crect width='400' height='400' fill='white' stroke='black' stroke-width='10'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='central' text-anchor='middle' font-size='140' font-family='sans-serif' font-weight='bold' fill='black'%3E100%3C/text%3E%3C/svg%3E", w: "One Hundred" },
+            { img: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400'%3E%3Crect width='400' height='400' fill='white' stroke='black' stroke-width='10'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='central' text-anchor='middle' font-size='100' font-family='sans-serif' font-weight='bold' fill='black'%3E1000%3C/text%3E%3C/svg%3E", w: "One Thousand" },
+
+            // --- ANIMALS ---
+            { img: "https://i.natgeofe.com/k/e7ba8001-23ac-457f-aedb-abd5f2fdda62/moms5_4x3.png", w: "Elephant" },
+            { img: "https://cdn.britannica.com/63/173963-050-26D2250B/river-turtle-Amazon.jpg", w: "Turtle" },
+            { img: "https://media.newyorker.com/photos/59095bb86552fa0be682d9d0/master/pass/Monkey-Selfie.jpg", w: "Monkey" },
+            { img: "https://www.cmzoo.org/wp-content/uploads/WH-7-2025-Lion_Abuto_CaitlinG_7.24.25-7A-400x600.jpg", w: "Lion" },
+            { img: "https://cms.bbcearth.com/sites/default/files/inline-images/cobra-khkohh-Factfile_BBC-Earth-Factfiles-.jpg", w: "Snake" },
+            { img: "https://www.collinsdictionary.com/images/full/octopus_236291386.jpg", w: "Octopus" },
+            { img: "https://www.collinsdictionary.com/images/full/shark_97701032.jpg", w: "Shark" },
+            { img: "https://cdn.britannica.com/74/240174-050-5CFE9B0B/a-queen-bee-with-cup-of-royal-jelly.jpg", w: "Bee" },
+            { img: "https://cdn.britannica.com/74/76374-050-CCBBC3CE/Emperor-penguins.jpg", w: "Penguin" },
+            { img: "https://cdn.britannica.com/54/554-004-37BE0825/boar.jpg", w: "Pig" },
+            { img: "https://cdn.britannica.com/16/88216-050-A30AF793/Bullfrog.jpg", w: "Frog" },
+            { img: "https://cdn.britannica.com/06/173606-050-1F5E5A01/butterfly-Mormon-India.jpg", w: "Butterfly" },
+            { img: "https://cdn.britannica.com/74/88174-050-4E7BEA0D/blackbird.jpg", w: "Bird" },
+            { img: "https://cdn.britannica.com/79/232779-050-6B0411D7/German-Shepherd-dog-Alsatian.jpg", w: "Dog" },
+            { img: "https://cdn.britannica.com/04/75604-004-4AC0DC7F.jpg", w: "Cat" },
+
+            // --- SCHOOL OBJECTS ---
+            { img: "https://cdn.britannica.com/95/123695-004-0A6E60A5/Pencil-eraser.jpg", w: "Pencil" },
+            { img: "https://cdn.britannica.com/68/166168-004-DC44A3DD.jpg", w: "Pen" },
+            { img: "https://cdn.britannica.com/98/125398-004-9AC392D8/Erasers.jpg", w: "Eraser" },
+            { img: "https://cdn.britannica.com/34/191934-050-4D2AC15B/Centimetres-rulers-clipping-path-background.jpg", w: "Ruler" },
+            { img: "https://pictures.abebooks.com/inventory/32256010824.jpg", w: "Book" },
+            { img: "https://cdn.britannica.com/97/155497-050-4C5BFFFC/laptop-computer.jpg", w: "Notebook" },
+            { img: "https://www.islandofficefurniture.co.za/wp-content/uploads/2025/03/ea068735-e9f0-4bfa-ae5a-cc4c092e5c16.jpg", w: "Desk" },
+            { img: "https://cdn.britannica.com/25/134025-050-674FB9A1/Side-chair-mahogany-Honduras-ebony-inlay-silver-1907.jpg", w: "Chair" },
+            { img: "https://www.collinsdictionary.com/images/thumb/backpack_72541093_250.jpg", w: "Backpack" },
+
+            // --- GARDENING ---
+            { img: "https://cdn.axminstertools.com/media/catalog/product/cache/178130bff8f35812b0f00b2e75c662fd/1/1/112710_xl.jpg", w: "Shovel" },
+            { img: "https://voca-land.sgp1.cdn.digitaloceanspaces.com/43844/1715865603197/dd98b74cf83d073225bb549860c1db3e.jpg", w: "Rake" },
+            { img: "https://m.media-amazon.com/images/I/61U9chhz7+L._AC_UF350,350_QL80_.jpg", w: "Watering Can" },
+            { img: "https://cdn.thewirecutter.com/wp-content/media/2024/07/gardening-gloves-2048px-1931.jpg", w: "Gloves" },
+            { img: "https://cdn.mos.cms.futurecdn.net/gHkDP6ZgM9evEkuAC5gY4Y.jpg", w: "Wheelbarrow" },
+            { img: "https://caraghnurseries.ie/wp-content/uploads/2020/11/Hawkesbury-Hand-Trowel-scaled.jpg", w: "Trowel" },
+            { img: "https://f.site-cdn.net/ec4eed27c5/677-381-ulgmh7.jpg", w: "Hose" },
+
+            // --- PLANTS ---
+            { img: "https://www.collinsdictionary.com/images/full/tree_267376982.jpg", w: "Tree" },
+            { img: "https://www.collinsdictionary.com/images/full/flower_101359432.jpg", w: "Flower" },
+            { img: "https://www.collinsdictionary.com/images/full/bush_132902558.jpg", w: "Bush" },
+            { img: "https://www.collinsdictionary.com/images/full/lawn_435455344.jpg", w: "Grass" },
+            { img: "https://www.collinsdictionary.com/images/full/cactus_295393262.jpg", w: "Cactus" },
+            { img: "https://www.collinsdictionary.com/images/full/fern_168486056.jpg", w: "Fern" },
+            { img: "https://www.collinsdictionary.com/images/full/ivy_70969000.jpg", w: "Vine" },
+
+            // --- FOOD ---
+            { img: "https://nutritionsource.hsph.harvard.edu/wp-content/uploads/2018/08/bananas-1354785_1920.jpg", w: "Banana" },
+            { img: "https://i5.walmartimages.com/seo/Fresh-Red-Delicious-Apple-Each_7320e63a-de46-4a16-9b8c-526e15219a12_3.e557c1ad9973e1f76f512b34950243a3.jpeg", w: "Apple" },
+            { img: "https://www.collinsdictionary.com/images/thumb/2424073091_bread_250.jpg?version=6.0.104", w: "Bread" },
+            { img: "https://www.collinsdictionary.com/images/full/cheese_1020056686_1000.jpg", w: "Cheese" },
+            { img: "https://www.collinsdictionary.com/images/full/milk_117078826.jpg", w: "Milk" },
+            { img: "https://www.collinsdictionary.com/images/full/egg_110803370.jpg", w: "Egg" },
+            { img: "https://www.collinsdictionary.com/images/full/pizza_337771808.jpg", w: "Pizza" },
+            { img: "https://www.collinsdictionary.com/images/full/chicken_249474721.jpg", w: "Chicken" },
+            { img: "https://www.collinsdictionary.com/images/full/carrot_125262134.jpg", w: "Carrot" },
+            { img: "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4c/Garden_strawberry_%28Fragaria_%C3%97_ananassa%29_single2.jpg/1280px-Garden_strawberry_%28Fragaria_%C3%97_ananassa%29_single2.jpg", w: "Strawberry" },
+            { img: "https://upload.wikimedia.org/wikipedia/commons/4/43/Ambersweet_oranges.jpg", w: "Orange" },
+            { img: "https://www.jumbo.com/dam/inspiratie/fruit/watermeloen/Watermeloen-gesneden-S.jpg", w: "Watermelon" },
+            { img: "https://www.foodrepublic.com/img/gallery/15-types-of-grapes-to-know-eat-and-drink/intro-1743188162.jpg", w: "Grapes" },
+            { img: "https://media.post.rvohealth.io/wp-content/uploads/2020/03/black-raspberries-1296x728-header.jpg", w: "Raspberry" },
+            { img: "https://www.alimentarium.org/sites/default/files/media/image/2017-02/AL027-01_pomme_de_terre_0_0.jpg", w: "Potato" },
+            { img: "https://fieldreport.caes.uga.edu/wp-content/uploads/2021/08/B1271-900x600-1.jpg", w: "Tomato" },
+            { img: "https://media.newyorker.com/photos/5b6b08d3a676470b4ea9b91f/master/w_2560%2Cc_limit/Rosner-Lettuce.jpg", w: "Lettuce" },
+            { img: "https://www.allrecipes.com/thmb/Av_Ggny7VrcoK4ZvhcE-zdtnwY4=/1500x0/filters:no_upscale():max_bytes(150000):strip_icc()/best-onions-for-cooking-4x3-d946bb9883f54257b8c0ac45dfef2f17.jpg", w: "Onion" }
+        ];
+
+        let cAnswer = ""; let lastGrammar = "", lastWriting = "";
+        let readingSequence = [], readingIndex = 0;
+        let correctWOrder = [], bankWords = [], sentWords = [];
+
+        window.login = async function() {
+            const pin = document.getElementById('pinInput').value.trim();
+            if(pin.length !== 4) return document.getElementById('errorMsg').style.display = "block";
+            try {
+                const q = query(collection(db, "students"), where("pin", "==", pin));
+                const snap = await getDocs(q);
+                if (snap.empty) { document.getElementById('errorMsg').style.display = "block"; } 
+                else { 
+                    currentStudentId = snap.docs[0].id; 
+                    await updateDoc(doc(db, "students", currentStudentId), { lastLogin: getTrueNow() });
+                    showDash(); 
+                }
+            } catch (e) { alert("Login error."); }
+        }
+
+        function showDash() {
+            document.getElementById('loginScreen').style.display = 'none';
+            document.getElementById('dashboardScreen').style.display = 'block';
+            unsub = onSnapshot(doc(db, "students", currentStudentId), (d) => {
+                if (d.exists()) { sd = d.data(); updateUI(); } else logout();
+            });
+            startArenaListener();
+        }
+
+        function updateUI() {
+            const now = getTrueNow();
+            const todayStr = new Date(now).toISOString().split('T')[0];
+
+            // 1. AUTO-RESET DAILY CAP AT MIDNIGHT
+            if (sd.lastEarnDate !== todayStr) {
+                updateDoc(doc(db, "students", currentStudentId), { dailyEarned: 0, lastEarnDate: todayStr, penaltyUntil: null });
+                return;
+            }
+
+            // 2. CHECK DAILY CAP STATUS
+            const earned = sd.dailyEarned || 0;
+            const isCapped = earned >= DAILY_CAP;
+            
+            document.getElementById('displayName').innerText = sd.name;
+            document.getElementById('displayForm').innerText = sd.form;
+            document.getElementById('displayScore').innerText = (sd.score || 0).toLocaleString();
+            
+            document.getElementById('capCounter').innerText = `${earned.toLocaleString()} / ${DAILY_CAP.toLocaleString()}`;
+            document.getElementById('capBar').style.width = Math.min((earned / DAILY_CAP) * 100, 100) + "%";
+            document.getElementById('limitAlert').style.display = isCapped ? 'block' : 'none';
+
+            // 3. CHECK PENALTY LOCKDOWN
+            let isPenalized = sd.penaltyUntil && now < sd.penaltyUntil;
+            document.getElementById('globalPenaltyBox').style.display = isPenalized ? 'block' : 'none';
+            if(isPenalized) startPenaltyCountdown(sd.penaltyUntil);
+
+            // Disable Action Buttons
+            const gameBtns = ['btnSlots', 'btnGrammarStart', 'btnReadingStart', 'btnWritingStart'];
+            gameBtns.forEach(id => {
+                const b = document.getElementById(id);
+                if(b) {
+                    let fee = id.includes('Grammar') ? 20000 : id.includes('Reading') ? 20000 : id.includes('Writing') ? 10000 : 1;
+                    b.disabled = isPenalized || isCapped || (sd.score < fee);
+                    if(isPenalized) b.innerText = "LOCKED";
+                    else if(isCapped) b.innerText = "Daily Cap Reached";
+                    else if(id === 'btnSlots') b.innerText = "Spin to Double Points!";
+                    else if(id === 'btnGrammarStart') b.innerText = `Pay 20,000 pts to Play`;
+                    else if(id === 'btnReadingStart') b.innerText = `Pay 20,000 pts to Play`;
+                    else if(id === 'btnWritingStart') b.innerText = `Pay 10,000 pts to Play`;
+                }
+            });
+        }
+
+        // --- CENTRALIZED POINT DISTRIBUTION (PROTECTS ENTRY FEES) ---
+        async function awardPoints(profitAmount, refundAmount, additionalUpdates = {}) {
+            const currentDaily = sd.dailyEarned || 0;
+            const remainingCap = Math.max(0, DAILY_CAP - currentDaily);
+            const toAward = Math.min(profitAmount, remainingCap);
+
+            let updates = { ...additionalUpdates };
+            
+            if (toAward > 0 || refundAmount > 0) {
+                updates.score = sd.score + refundAmount + toAward;
+                updates.dailyEarned = currentDaily + toAward;
+                await updateDoc(doc(db, "students", currentStudentId), updates);
+                
+                if (toAward < profitAmount) alert(`Daily cap reached! You got your fee back and earned ${toAward} profit pts.`);
+                else alert(`🎉 SUCCESS! You won ${(toAward + refundAmount).toLocaleString()} points!`);
+            } else {
+                updates.score = sd.score + refundAmount;
+                await updateDoc(doc(db, "students", currentStudentId), updates);
+                alert("Daily limit reached. Your entry fee was refunded, but no profits were added.");
+            }
+        }
+
+        window.switchTab = function(t) {
+            if (currentArenaDuelId && document.getElementById('activeArenaMatch').style.display === 'block' && t !== 'arena') return alert("⚔️ Finish your duel first!");
+            ['stats', 'arena', 'slots', 'challenge', 'reading', 'writing'].forEach(x => {
+                let el = document.getElementById(`tab${x.charAt(0).toUpperCase()+x.slice(1)}`);
+                if(el) el.className = x===t ? 'tab-btn active' : 'tab-btn';
+                let view = document.getElementById(`${x}View`);
+                if(view) view.style.display = x===t ? 'block' : 'none';
+            });
+        }
+
+        // --- PVP ARENA LOGIC (EXEMPT FROM CAP) ---
+        let currentArenaDuelId = null; let arenaMatchTimer = null; let arenaCountdownInterval = null;
+
+        function startArenaListener() {
+            unsubDuels = onSnapshot(collection(db, "duels"), (snap) => {
+                let openHTML = ''; let amHosting = false; let activeMatchData = null;
+                snap.forEach(docSnap => {
+                    let d = docSnap.data(); d.id = docSnap.id;
+                    if (d.status === 'open' && d.hostId === currentStudentId) { amHosting = true; currentArenaDuelId = d.id; }
+                    if (d.status === 'open' && d.hostId !== currentStudentId) {
+                        openHTML += `<div class="arena-card"><div class="arena-host-info"><div style="font-size: 1.2rem; font-weight: bold;">${d.hostName}</div><div class="arena-pot">Pot: ${d.wager * 2} pts</div></div><button class="wager-btn" style="background: var(--arena); width: auto; padding: 10px 20px;" onclick="acceptDuel('${d.id}', ${d.wager})">Accept</button></div>`;
+                    }
+                    if (d.status === 'accepted' && (d.hostId === currentStudentId || d.acceptorId === currentStudentId)) activeMatchData = d;
+                    if (d.status === 'completed' && (d.hostId === currentStudentId || d.acceptorId === currentStudentId)) {
+                        if (currentArenaDuelId === d.id && document.getElementById('activeArenaMatch').style.display === 'block') handleArenaCompletion(d);
+                    }
+                });
+                document.getElementById('openDuelsList').innerHTML = openHTML || '<p style="color:#888;">No challenges right now. Be the first!</p>';
+                if (amHosting) { document.getElementById('myHostedDuel').style.display = 'block'; document.getElementById('duelHostControls').style.display = 'none'; } 
+                else if (!activeMatchData && document.getElementById('activeArenaMatch').style.display === 'none') { document.getElementById('myHostedDuel').style.display = 'none'; document.getElementById('duelHostControls').style.display = 'block'; }
+                if (activeMatchData && document.getElementById('activeArenaMatch').style.display === 'none') launchArenaMatch(activeMatchData);
+            });
+        }
+
+        window.hostDuel = async function() {
+            let wager = parseInt(document.getElementById('duelWagerInput').value);
+            if(isNaN(wager) || wager <= 0) return alert("Enter a valid wager amount!");
+            if(wager > 1000) return alert("Max wager is 1000.");
+            if(wager > (sd.score || 0)) return alert("Not enough points!");
+            let prompt = arenaBank[Math.floor(Math.random() * arenaBank.length)];
+            try {
+                await runTransaction(db, async (t) => {
+                    const pRef = doc(db, "students", currentStudentId); const pSnap = await t.get(pRef);
+                    if((pSnap.data().score || 0) < wager) throw "Not enough points!";
+                    t.update(pRef, { score: pSnap.data().score - wager });
+                    t.set(doc(collection(db, "duels")), { hostId: currentStudentId, hostName: sd.name, wager: wager, status: 'open', image: prompt.img, word: prompt.w, createdAt: getTrueNow() });
+                });
+                document.getElementById('duelWagerInput').value = '';
+            } catch(e) { alert(e); }
+        }
+
+        window.cancelDuel = async function() {
+            if(!currentArenaDuelId) return;
+            try {
+                await runTransaction(db, async (t) => {
+                    const dRef = doc(db, "duels", currentArenaDuelId); const pRef = doc(db, "students", currentStudentId);
+                    const dSnap = await t.get(dRef); const pSnap = await t.get(pRef);
+                    if(dSnap.exists() && dSnap.data().status === 'open') { t.delete(dRef); t.update(pRef, { score: (pSnap.data().score || 0) + dSnap.data().wager }); }
+                });
+                currentArenaDuelId = null;
+            } catch(e) { alert("Could not cancel duel."); }
+        }
+
+        window.acceptDuel = async function(dId, hostWager) {
+            if((sd.score || 0) < hostWager) return alert("Not enough points!");
+            try {
+                await runTransaction(db, async (t) => {
+                    const dRef = doc(db, "duels", dId); const pRef = doc(db, "students", currentStudentId);
+                    const dSnap = await t.get(dRef); const pSnap = await t.get(pRef);
+                    if(!dSnap.exists() || dSnap.data().status !== 'open') throw "Challenge closed.";
+                    if((pSnap.data().score || 0) < hostWager) throw "Not enough points!";
+                    t.update(dRef, { status: 'accepted', acceptorId: currentStudentId, acceptorName: sd.name, startTime: getTrueNow() + 4000 });
+                    t.update(pRef, { score: pSnap.data().score - hostWager });
+                });
+            } catch(e) { alert(e); }
+        }
+
+        function launchArenaMatch(d) {
+            currentArenaDuelId = d.id; document.getElementById('arenaLobby').style.display = 'none'; document.getElementById('activeArenaMatch').style.display = 'block';
+            document.getElementById('duelGameArea').style.display = 'none'; document.getElementById('duelCountdown').style.display = 'block'; document.getElementById('duelWordInput').value = '';
+            clearInterval(arenaCountdownInterval);
+            arenaCountdownInterval = setInterval(() => {
+                let left = Math.ceil((d.startTime - getTrueNow()) / 1000);
+                if(left > 0) { document.getElementById('duelCountdown').innerText = left; } else {
+                    clearInterval(arenaCountdownInterval); document.getElementById('duelCountdown').style.display = 'none'; document.getElementById('duelGameArea').style.display = 'block';
+                    document.getElementById('duelImage').src = d.image; document.getElementById('duelWordInput').focus(); startArenaTimer(20, d);
+                }
+            }, 100);
+        }
+
+        function startArenaTimer(secs, d) {
+            clearInterval(arenaMatchTimer); let left = secs; document.getElementById('duelLiveTimer').innerText = formatTime(left);
+            arenaMatchTimer = setInterval(async () => {
+                left--; document.getElementById('duelLiveTimer').innerText = formatTime(left);
+                if(left <= 0) {
+                    clearInterval(arenaMatchTimer);
+                    try { await runTransaction(db, async (t) => { const dRef = doc(db, "duels", d.id); const dSnap = await t.get(dRef); if(dSnap.exists() && dSnap.data().status === 'accepted') t.update(dRef, { status: 'completed', winnerId: 'timeout' }); }); } catch(e) {} 
+                }
+            }, 1000);
+        }
+
+        window.submitDuelGuess = async function() {
+            let input = document.getElementById('duelWordInput').value;
+            if(!currentArenaDuelId || input.trim() === '') return;
+            try {
+                await runTransaction(db, async (t) => {
+                    const dRef = doc(db, "duels", currentArenaDuelId); const pRef = doc(db, "students", currentStudentId);
+                    const dSnap = await t.get(dRef); const pSnap = await t.get(pRef);
+                    if(!dSnap.exists() || dSnap.data().status !== 'accepted') return; 
+                    if(input === dSnap.data().word) { t.update(dRef, { status: 'completed', winnerId: currentStudentId, winnerName: sd.name }); t.update(pRef, { score: (pSnap.data().score || 0) + (dSnap.data().wager * 2) });
+                    } else { throw "Check spelling/capitalization!"; }
+                });
+            } catch(e) { if(e) alert(e); }
+        }
+
+        function handleArenaCompletion(d) {
+            clearInterval(arenaMatchTimer); document.getElementById('activeArenaMatch').style.display = 'none'; document.getElementById('arenaLobby').style.display = 'block'; currentArenaDuelId = null;
+            if (d.winnerId === 'timeout') alert("⏳ TIME'S UP! Pot burned!");
+            else if (d.winnerId === currentStudentId) alert(`🏆 FLAWLESS VICTORY! You won ${d.wager * 2} points!`);
+            else alert(`💀 TOO SLOW! ${d.winnerName} beat you.`);
+        }
+
+        // --- SINGLE-PLAYER GAMES ---
+        function runLiveTimer(seconds, elementId, onFailCallback) {
+            clearInterval(livePlayTimer); let left = seconds; document.getElementById(elementId).innerText = formatTime(left);
+            livePlayTimer = setInterval(() => { left--; document.getElementById(elementId).innerText = formatTime(left); if (left <= 0) { clearInterval(livePlayTimer); onFailCallback(); } }, 1000);
+        }
+        function formatTime(sec) { let m = Math.floor(sec/60); let s = sec%60; return `${m}:${s<10?'0'+s:s}`; }
+
+        window.forfeitGame = async function(type) {
+            if(!confirm("Forfeit and lose your entry fee?")) return;
+            clearInterval(livePlayTimer);
+            if(type==='grammar') { document.getElementById('activeGame').style.display='none'; document.getElementById('wagerSetup').style.display='block'; }
+            if(type==='reading') { document.getElementById('activeReadingGame').style.display='none'; document.getElementById('readingSetup').style.display='block'; }
+            if(type==='writing') { document.getElementById('activeWritingGame').style.display='none'; document.getElementById('writingSetup').style.display='block'; }
+            updateUI();
+        }
+        
+        let slotIsCorrect = false; let slotWagerAmt = 0; let spinInterval = null;
+        window.startSlots = async function() {
+            let wager = parseInt(document.getElementById('slotWagerInput').value);
+            if(isNaN(wager) || wager <= 0) return alert("Invalid points!");
+            if(wager > (sd.score || 0)) return alert("Not enough points!");
+            slotWagerAmt = wager; await updateDoc(doc(db, "students", currentStudentId), { score: sd.score - slotWagerAmt });
+            document.getElementById('slotsSetup').style.display = 'none'; document.getElementById('activeSlotsGame').style.display = 'block'; document.getElementById('slotsActionArea').style.display = 'none'; document.getElementById('slotsLiveTimer').style.display = 'none';
+            let ticks = 0;
+            spinInterval = setInterval(() => {
+                document.getElementById('slot1').innerText = slotsBank[Math.floor(Math.random()*slotsBank.length)].b; document.getElementById('slot2').innerText = slotsBank[Math.floor(Math.random()*slotsBank.length)].p; document.getElementById('slot3').innerText = slotsBank[Math.floor(Math.random()*slotsBank.length)].pp;
+                ticks++; if(ticks > 15) { clearInterval(spinInterval); finishSpin(); }
+            }, 100);
+        }
+        
+        function finishSpin() {
+            let verb = slotsBank[Math.floor(Math.random() * slotsBank.length)]; let resultType = Math.floor(Math.random() * 3); let w1, w2, w3;
+            if(resultType === 0) { slotIsCorrect = true; w1 = verb.b; w2 = verb.p; w3 = verb.pp; } 
+            else if (resultType === 1) { slotIsCorrect = false; let arr = [verb.b, verb.p, verb.pp]; arr.sort(() => Math.random() - 0.5); if(arr[0]===verb.b && arr[1]===verb.p) arr = [verb.p, verb.b, verb.pp]; w1 = arr[0]; w2 = arr[1]; w3 = arr[2]; } 
+            else { slotIsCorrect = false; w1 = verb.b; w2 = verb.p; w3 = verb.pp; let badSlot = Math.floor(Math.random() * 3); let fakeWord = verb.fakes[Math.floor(Math.random() * verb.fakes.length)]; if(badSlot === 0) w1 = fakeWord; if(badSlot === 1) w2 = fakeWord; if(badSlot === 2) w3 = fakeWord; }
+            document.getElementById('slot1').innerText = w1; document.getElementById('slot2').innerText = w2; document.getElementById('slot3').innerText = w3;
+            document.getElementById('slotsActionArea').style.display = 'flex'; document.getElementById('slotsLiveTimer').style.display = 'inline-block';
+            runLiveTimer(7, 'slotsLiveTimer', async () => { alert("⏳ TIME'S UP! You lost your points."); document.getElementById('activeSlotsGame').style.display = 'none'; document.getElementById('slotsSetup').style.display = 'block'; updateUI(); });
+        }
+        
+        window.submitSlotGuess = async function(guess) {
+            clearInterval(livePlayTimer); let won = (guess === slotIsCorrect);
+            document.getElementById('activeSlotsGame').style.display = 'none'; 
+            document.getElementById('slotWagerInput').value = '';
+            
+            if(won) { 
+                await awardPoints(slotWagerAmt, slotWagerAmt); // profit = wager, refund = wager
+                document.getElementById('slotsSetup').style.display = 'block';
+            } else { 
+                alert("❌ WRONG! You lost your points."); 
+                document.getElementById('slotsSetup').style.display = 'block';
+            }
+            updateUI();
+        }
+        
+        window.startGrammar = async function() {
+            let fee = 20000; if (sd.score < fee) return alert("Not enough points!"); await updateDoc(doc(db, "students", currentStudentId), { score: sd.score - fee });
+            let avail = sentenceBank.filter(x => x.text !== lastGrammar); let pick = avail[Math.floor(Math.random() * avail.length)]; cAnswer = pick.answer; lastGrammar = pick.text;
+            document.getElementById('gameSentence').innerText = `"${pick.text}"`; document.getElementById('wagerSetup').style.display = 'none'; document.getElementById('activeGame').style.display = 'block';
+            runLiveTimer(70, 'grammarLiveTimer', async () => { alert("⏳ TIME'S UP! Entry fee lost."); document.getElementById('activeGame').style.display = 'none'; document.getElementById('wagerSetup').style.display = 'block'; updateUI(); });
+        }
+        
+        window.submitGrammar = async function(ans) {
+            clearInterval(livePlayTimer);
+            let won = (ans === cAnswer); let fee = 20000;
+            document.getElementById('activeGame').style.display = 'none';
+            
+            if(won) {
+                await awardPoints(10000, fee); // 10k profit, 20k refund
+                document.getElementById('wagerSetup').style.display = 'block';
+            } else {
+                alert(`❌ INCORRECT! Answer: ${cAnswer}. Lockdown activated.`);
+                await updateDoc(doc(db, "students", currentStudentId), { penaltyUntil: getTrueNow() + 120000 });
+            }
+            updateUI();
+        }
+        
+        window.startReading = async function() {
+            let fee = 20000; if (sd.score < fee) return alert("Not enough points!"); await updateDoc(doc(db, "students", currentStudentId), { score: sd.score - fee });
+            let shuffled = [...readingBank].sort(() => 0.5 - Math.random()); readingSequence = shuffled.slice(0, 5); readingIndex = 0;
+            document.getElementById('readingSetup').style.display = 'none'; document.getElementById('activeReadingGame').style.display = 'block';
+            loadReadingQ(); runLiveTimer(180, 'readingLiveTimer', async () => { alert("⏳ TIME'S UP! Game Over."); document.getElementById('activeReadingGame').style.display = 'none'; document.getElementById('readingSetup').style.display = 'block'; updateUI(); });
+        }
+        function loadReadingQ() { let q = readingSequence[readingIndex]; document.getElementById('readingProgressText').innerText = `Question ${readingIndex + 1} of 5`; document.getElementById('readingStatement').innerText = `"${q.text}"`; }
+        
+        window.submitReading = async function(ans) {
+            let q = readingSequence[readingIndex];
+            if(ans === q.answer) {
+                readingIndex++; 
+                if(readingIndex >= 5) { 
+                    clearInterval(livePlayTimer); 
+                    document.getElementById('activeReadingGame').style.display = 'none';
+                    await awardPoints(20000, 20000); // 20k profit, 20k refund
+                    document.getElementById('readingSetup').style.display = 'block';
+                    updateUI();
+                } else { loadReadingQ(); }
+            } else { 
+                clearInterval(livePlayTimer); 
+                document.getElementById('activeReadingGame').style.display = 'none';
+                alert(`💀 WRONG! Lockdown activated.\nFact: ${q.expl}`); 
+                await updateDoc(doc(db, "students", currentStudentId), { penaltyUntil: getTrueNow() + 120000 });
+                updateUI();
+            }
+        }
+
+        window.startWriting = async function() {
+            let fee = 10000; if (sd.score < fee) return alert("Not enough points!"); await updateDoc(doc(db, "students", currentStudentId), { score: sd.score - fee });
+            let avail = writingBank.filter(x => x.words.join(" ") !== lastWriting); let pick = avail[Math.floor(Math.random() * avail.length)];
+            correctWOrder = [...pick.words]; lastWriting = correctWOrder.join(" "); bankWords = [...correctWOrder].sort(() => Math.random() - 0.5); sentWords = [];
+            renderW(); document.getElementById('writingSetup').style.display = 'none'; document.getElementById('activeWritingGame').style.display = 'block';
+            runLiveTimer(80, 'writingLiveTimer', async () => { alert("⏳ TIME'S UP! Entry fee lost."); document.getElementById('activeWritingGame').style.display = 'none'; document.getElementById('writingSetup').style.display = 'block'; updateUI(); });
+        }
+        function renderW() { const bDiv = document.getElementById('wordBank'); const sDiv = document.getElementById('sentenceArea'); bDiv.innerHTML = ''; sDiv.innerHTML = ''; sentWords.forEach((w, i) => { let bx = document.createElement('div'); bx.className = 'word-box'; bx.innerText = w; bx.onclick = ()=>moveW(i, 's'); sDiv.appendChild(bx); }); bankWords.forEach((w, i) => { let bx = document.createElement('div'); bx.className = 'word-box'; bx.innerText = w; bx.onclick = ()=>moveW(i, 'b'); bDiv.appendChild(bx); }); }
+        window.moveW = function(i, z) { if(z==='b') sentWords.push(bankWords.splice(i,1)[0]); else bankWords.push(sentWords.splice(i,1)[0]); renderW(); }
+        
+        window.checkWriting = async function() {
+            if (bankWords.length > 0) return alert("Use all words!"); clearInterval(livePlayTimer);
+            let won = (sentWords.join(" ") === correctWOrder.join(" ")); 
+            document.getElementById('activeWritingGame').style.display = 'none';
+            
+            if(won) {
+                await awardPoints(20000, 10000); // 20k profit, 10k refund
+                document.getElementById('writingSetup').style.display = 'block';
+            } else {
+                alert(`❌ Incorrect order! Lockdown activated.\nRight sentence:\n"${correctWOrder.join(" ")}"`);
+                await updateDoc(doc(db, "students", currentStudentId), { penaltyUntil: getTrueNow() + 120000 });
+            }
+            updateUI();
+        }
+
+        function startPenaltyCountdown(end) {
+            clearInterval(pInt);
+            pInt = setInterval(() => { 
+                let d = end - getTrueNow(); 
+                if(d<0){ clearInterval(pInt); updateUI(); return; } 
+                let m = Math.floor((d%(1000*60*60))/(1000*60)); let s = Math.floor((d%(1000*60))/1000); 
+                document.getElementById('globalPenaltyTimer').innerText = `0${m}:${s<10?'0'+s:s}`; 
+            }, 1000);
+        }
+
+        window.logout = function() {
+            if(unsub) unsub(); if(unsubDuels) unsubDuels(); clearInterval(livePlayTimer); clearInterval(arenaMatchTimer); clearInterval(arenaCountdownInterval); clearInterval(pInt);
+            currentStudentId = null; currentArenaDuelId = null; sd = null; document.getElementById('pinInput').value = '';
+            document.getElementById('dashboardScreen').style.display = 'none'; document.getElementById('loginScreen').style.display = 'block'; switchTab('stats');
+        }
+    </script>
+</body>
+</html>
